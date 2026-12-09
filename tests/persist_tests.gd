@@ -4,8 +4,9 @@ extends Node
 
 const TYPE := "xenu.subsonic:hifi"
 const SCRATCH := "user://sb_persist"
-const EXPECTED_CASES := 7
+const EXPECTED_CASES := 13
 const Body = preload("res://mods/xenu.subsonic/scripts/hifi_model.gd")
+const Config = preload("res://mods/xenu.subsonic/scripts/sb_config.gd")
 
 var _cases := 0
 var _failed := 0
@@ -59,6 +60,7 @@ func _run() -> void:
 	tape.set("album_label", "Test Tape")
 	root.add_child(tape)
 	await _frames(2)
+	hifi.set_mode(SubsonicHifi.Mode.TAPE)
 	hifi.restore_media(disc)
 	hifi.restore_media(tape, 0.0, 0)
 	await _frames(3)
@@ -69,29 +71,19 @@ func _run() -> void:
 	_check(recs[0].get("type") == TYPE and recs[0].has("media"), "the deck is saved as the deck it is, with a medium in it (%s)" % str(recs[0].keys()))
 	root.queue_free()
 	await _frames(3)
-	var root2 := Node3D.new()
-	add_child(root2)
-	var cam2 := Camera3D.new()
-	root2.add_child(cam2)
-	var spawned := sp.instantiate_objects(root2, JSON.parse_string(JSON.stringify(recs)))
-	await _frames(6)
-	var h2: SubsonicHifi = null
-	var d2: Node3D = null
-	var t2: Node3D = null
-	for n in spawned.values():
-		if n is SubsonicHifi:
-			h2 = n
-		elif n.is_in_group("audio_cassette"):
-			t2 = n
-		elif n.is_in_group("audio_disc"):
-			d2 = n
-	_check(h2 != null and d2 != null and t2 != null, "the unit, the disc and the cassette all come back")
-	if h2 == null or d2 == null or t2 == null:
+	var recs_json := JSON.stringify(recs)
+	# 1. closed while the cassette was PLAYING: it comes back in TAPE and plays (once there is power).
+	_settings(SubsonicHifi.Mode.TAPE, true)
+	var first := await _reload(sp, recs_json)
+	if first.is_empty():
 		_finish()
 		return
+	var h2: SubsonicHifi = first.h
+	var d2: Node3D = first.d
+	var t2: Node3D = first.t
 	_check(h2.mode == SubsonicHifi.Mode.TAPE and h2._slot_tape.has_media() and h2._slot_tape.get_media() == t2, "the cassette is in the TAPE bay and the unit on TAPE")
 	_check(h2.has_media_in_bay() and h2._tracks.size() == 2, "its tracks are read")
-	_check(h2._tape_autoplay_pending or h2.is_playing, "and it plays on (or will, once there is power)")
+	_check(h2._tape_autoplay_pending or h2.is_playing, "it was playing when the game closed: it plays on (or will, once there is power)")
 	var seat := h2.to_local(t2.global_position)
 	_check(t2.is_visible_in_tree() and seat.distance_to(Vector3(Body.TAPE_AT.x, Body.TAPE_AT.y, 0.1389)) < 0.01, "the cassette stands on the door's seat (%s)" % str(seat))
 	# The disc was not named by the deck's entry (it names one medium): it is put in its bay a moment after the load.
@@ -100,6 +92,21 @@ func _run() -> void:
 		await get_tree().process_frame
 		t += get_process_delta_time()
 	_check(h2._slot_cd.has_media() and h2._slot_cd.get_media() == d2, "the disc is put in the CD bay (%s)" % str(h2.to_local(d2.global_position)))
+	first.root.queue_free()
+	await _frames(3)
+	# 2. closed while it was STOPPED: the cassette is in, the unit stays stopped.
+	_settings(SubsonicHifi.Mode.TAPE, false)
+	var stopped := await _reload(sp, recs_json)
+	_check(not stopped.is_empty() and stopped.h.mode == SubsonicHifi.Mode.TAPE and stopped.h._slot_tape.has_media(), "stopped: the cassette is in its bay on TAPE")
+	_check(not stopped.is_empty() and not stopped.h.is_playing and not stopped.h._tape_autoplay_pending, "and it stays stopped (it used to play whatever it was doing)")
+	stopped.root.queue_free()
+	await _frames(3)
+	# 3. left on a Subsonic queue (NET) with a cassette in the bay: it is still on NET, the cassette waits.
+	_settings(SubsonicHifi.Mode.INTERNET, false)
+	var net := await _reload(sp, recs_json)
+	_check(not net.is_empty() and net.h.mode == SubsonicHifi.Mode.INTERNET, "left on NET: a cassette that comes back does not take the unit over")
+	_check(not net.is_empty() and net.h._slot_tape.has_media() and not net.h.is_playing and not net.h._tape_autoplay_pending, "it waits in its bay and nothing plays")
+	net.root.queue_free()
 	_finish()
 
 
@@ -110,3 +117,33 @@ func _finish() -> void:
 		get_tree().quit(1)
 		return
 	get_tree().quit(1 if _failed > 0 else 0)
+
+
+## The saved settings as the previous run left them: the function, and what a CD or cassette unit was doing.
+func _settings(m: int, playing: bool) -> void:
+	DirAccess.remove_absolute(SCRATCH + "/settings.json")
+	Config.set_value("mode", m if m != SubsonicHifi.Mode.INTERNET else null)
+	if m != SubsonicHifi.Mode.INTERNET:
+		Config.set_value("last", {"media": {"mode": m, "playing": playing}})
+
+
+## The saved room put back through ScenePersistence: {root, h, d, t}, empty when something did not come back.
+func _reload(sp: ScenePersistence, recs_json: String) -> Dictionary:
+	var root2 := Node3D.new()
+	add_child(root2)
+	root2.add_child(Camera3D.new())
+	var spawned := sp.instantiate_objects(root2, JSON.parse_string(recs_json))
+	await _frames(6)
+	var out := {"root": root2, "h": null, "d": null, "t": null}
+	for n in spawned.values():
+		if n is SubsonicHifi:
+			out["h"] = n
+		elif n.is_in_group("audio_cassette"):
+			out["t"] = n
+		elif n.is_in_group("audio_disc"):
+			out["d"] = n
+	if out.h == null or out.d == null or out.t == null:
+		_check(false, "the unit, the disc and the cassette all come back")
+		return {}
+	_check(true, "the unit, the disc and the cassette all come back")
+	return out

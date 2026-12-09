@@ -94,6 +94,13 @@ var _radio_timer: Timer = null
 ## What was playing when the unit was last used (Config "last": {"net": {queue, track, pos, playing}, "fm": {station,
 ## playing}}), loaded on start and taken up once the unit has power: {"mode", "pos", "playing"}. Empty when there is none.
 var _resume := {}
+## What a CD or cassette unit was doing when it was last used (Config "last": {"media": {"mode", "playing"}}), kept until a
+## medium that comes back with the room has taken it up (or a few seconds pass): {"mode", "playing"}. Empty when none.
+var _restore_play := {}
+## True while the room's save is putting a medium back in a bay: that is not the player choosing it, so it neither changes
+## the function nor starts it playing (the saved state decides).
+var _restoring := false
+var _restore_ticks := 15
 ## A sign-in is on its way; and why the last one was refused (shown by the menu).
 var _signing_in := false
 var _tape_autoplay_pending := false
@@ -184,6 +191,10 @@ func _load_memory(s: Dictionary) -> void:
 	if not (last is Dictionary):
 		return
 	var m := int(s.get("mode", Mode.INTERNET))
+	var media: Variant = (last as Dictionary).get("media", null)
+	if (m == Mode.TAPE or m == Mode.CD) and media is Dictionary and int((media as Dictionary).get("mode", -1)) == m:
+		_restore_play = {"mode": m, "playing": bool((media as Dictionary).get("playing", false))}
+		print("[Subsonic] %s: remembers the %s (%s)" % [name, MODE_NAMES[m], "was playing" if bool(_restore_play["playing"]) else "was stopped"])
 	if m == Mode.INTERNET and (last as Dictionary).get("net") is Dictionary:
 		var net: Dictionary = (last as Dictionary)["net"]
 		var q := Config.clean_queue(net.get("queue", []))
@@ -242,13 +253,19 @@ func _memory_tick() -> void:
 		_adopt_loose_media()
 	# A cassette that was meant to play when it was loaded and found no power plays once there is.
 	if _tape_autoplay_pending:
-		if is_playing or mode != Mode.TAPE or not has_media_in_bay():
+		if is_playing or (mode != Mode.TAPE and mode != Mode.CD) or not has_media_in_bay():
 			_tape_autoplay_pending = false
 		elif mains_live():
 			_tape_autoplay_pending = false
-			_log_event("power is on: the cassette plays")
+			_log_event("power is on: the %s plays" % MODE_NAMES[mode])
 			play()
-	if not _mode_ready or not _resume.is_empty():
+	# What was kept for a medium is not overwritten while it waits for the room to bring the medium back.
+	if not _restore_play.is_empty():
+		_restore_ticks -= 1
+		if _restore_ticks <= 0:
+			print("[Subsonic] %s: no medium came back for the %s: its saved state is dropped" % [name, MODE_NAMES[int(_restore_play["mode"])]])
+			_restore_play = {}
+	if not _mode_ready or not _resume.is_empty() or not _restore_play.is_empty() or _tape_autoplay_pending:
 		return
 	var playing := is_playing and not _paused
 	var sig := "%d|%d|%d|%s|%d|%d" % [mode, source, _track_idx, str(station.get("url", "")), int(playing), queue.size()]
@@ -270,12 +287,17 @@ func _save_memory(sig := "") -> void:
 		last["net"] = {"queue": w["queue"], "track": w["track"], "pos": snappedf(pos, 0.1), "playing": playing}
 	elif mode == Mode.RADIO and source == Source.RADIO and not station.is_empty():
 		last["fm"] = {"station": {"name": str(station.get("name", "")), "url": str(station.get("url", ""))}, "playing": playing}
+	elif mode == Mode.TAPE or mode == Mode.CD:
+		last["media"] = {"mode": int(mode), "playing": playing}
 	else:
 		return
 	Config.set_value("last", last)
 
 
 func _exit_tree() -> void:
+	# The room is being torn down: a download that returns now must not start a sound on a unit out of the tree.
+	print("[Subsonic] %s: leaving the tree; a pending load is dropped" % name)
+	_loading_idx = -1
 	if _mode_ready and _resume.is_empty():
 		_save_memory(_memory_sig)
 
@@ -391,6 +413,9 @@ func _build_screen() -> void:
 ## The 2D page appears a frame after the viewport does: wait for it, then hand it the browser.
 func _bind_screen(attempt: int) -> void:
 	if not is_instance_valid(_screen):
+		return
+	if not is_inside_tree():
+		print("[Subsonic] %s: _bind_screen while out of the tree: given up" % name)
 		return
 	var sv := _screen.get_node_or_null("Viewport") as SubViewport
 	if sv == null or sv.get_child_count() == 0:
@@ -629,6 +654,9 @@ func _bay_in(m: int, media: Node3D) -> void:
 	_log_event("%s in the %s bay: %s" % [media.name, MODE_NAMES[m], str(media.get("album_label"))])
 	if mode == m:
 		_media_loaded(media)
+	elif _restoring:
+		# Put back by the room's save: it waits in its bay; the function the unit was left on stays.
+		print("[Subsonic] %s: %s came back with the room: it waits in its bay, the unit stays on %s" % [name, media.name, MODE_NAMES[mode]])
 	elif not is_playing:
 		set_mode(m)
 	state_changed.emit()
@@ -655,11 +683,23 @@ func eject_current() -> void:
 		slot.toggle_eject()
 
 
+## What RetroXR's `api.media_servers()` gave at registration (null on a RetroXR without it): it names a track that
+## streams from a server by its title, where the file's name would be the server's id.
+static var media_titles: Object = null
+
+
+## The name to show for a track's path: its title when it streams from a server, else the file's name.
+static func track_name(path: String) -> String:
+	if media_titles != null and media_titles.has_method("track_title"):
+		return str(media_titles.call("track_title", path))
+	return path.get_file().get_basename()
+
+
 ## The names of what is on the disc or the tape in the bay of the mode that is on, in order.
 func media_tracks() -> Array:
 	var out: Array = []
 	for path: String in _tracks:
-		out.append(path.get_file().get_basename())
+		out.append(track_name(path))
 	return out
 
 
@@ -705,6 +745,13 @@ func _side_length(a_s: float, b_s: float) -> float:
 ## A cassette front-loads and plays, as on the game's own cassette deck (so it carries on when a room is loaded); a disc
 ## waits for PLAY. With no power it plays as soon as there is (_memory_tick).
 func _autoplay_on_load() -> bool:
+	if _restoring:
+		# Back with the room: it plays only if it was playing when the game was closed (a cassette or a disc).
+		var want := not _restore_play.is_empty() and int(_restore_play["mode"]) == int(mode) and bool(_restore_play["playing"])
+		_restore_play = {}
+		_log_event("restored with the room: %s" % ("it was playing, it plays" if want else "it was stopped, it waits for PLAY"))
+		_tape_autoplay_pending = want
+		return false if mode == Mode.CD else want
 	if mode != Mode.TAPE:
 		return false
 	_tape_autoplay_pending = true
@@ -738,15 +785,19 @@ func _adopt_loose_media() -> void:
 			var local := to_local(m.global_position)
 			if absf(local.x) < Body.FULL_W / 2.0 and absf(local.y) < Body.H / 2.0 and absf(local.z) < Body.D / 2.0:
 				print("[Subsonic] %s: %s came back inside the unit with no bay holding it: put in the %s bay" % [name, m.name, "CD" if slot == _slot_cd else "TAPE"])
+				_restoring = true
 				slot.restore(m)
+				_restoring = false
 				break
 
 
 func restore_media(media: Node3D, yaw: float = 0.0, side_out: int = 0) -> void:
+	_restoring = true
 	if media.is_in_group("audio_cassette"):
 		_slot_tape.restore(media, 0.0, side_out)
 	else:
 		_slot_cd.restore(media, yaw)
+	_restoring = false
 
 
 func media_seat_yaw() -> float:
@@ -956,6 +1007,10 @@ func song_at(idx: int) -> Dictionary:
 
 ## Every path to a sound goes through here. A library track not in the cache is fetched first.
 func play() -> void:
+	if not is_inside_tree():
+		# A download or a retry that returns after the room was left: a sound needs the tree (RetroXR would fail here).
+		print("[Subsonic] %s: play() while out of the tree: nothing started" % name)
+		return
 	if source == Source.NONE:
 		_log_event("PLAY with nothing chosen: pick something on the screen")
 		return
@@ -1002,7 +1057,20 @@ func toggle_pause() -> void:
 		_on_play_pressed()
 
 
+## The base stop() / track-end flush the audio emitter (stop, play, get_stream_playback on a player RetroXR has already
+## taken out of the tree: the three errors of the room change). Out of the tree only the state is let go.
+func _stop_out_of_tree(who: String) -> void:
+	print("[Subsonic] %s: %s while out of the tree: libVLC stopped, emitter not flushed" % [name, who])
+	if _vlc != null:
+		_vlc.stop()
+	is_playing = false
+	_paused = false
+
+
 func stop() -> void:
+	if not is_inside_tree():
+		_stop_out_of_tree("stop()")
+		return
 	_tape_autoplay_pending = false
 	_loading_idx = -1
 	if source == Source.RADIO:
@@ -1018,6 +1086,9 @@ func _halt() -> void:
 	_loading_idx = -1
 	cover = null
 	if is_playing:
+		if not is_inside_tree():
+			_stop_out_of_tree("_halt()")
+			return
 		super.stop()
 
 
@@ -1047,10 +1118,13 @@ func _stream_now(song: Dictionary) -> bool:
 	# The cache is filled once the stream has had the server to itself for a moment, then the next track is fetched.
 	var idx := _track_idx
 	var q := queue
-	get_tree().create_timer(2.5).timeout.connect(func() -> void:
-		if q == queue and idx < queue.size():
-			_fetch(idx, false)
-			_prefetch(idx + 1))
+	if is_inside_tree():
+		get_tree().create_timer(2.5).timeout.connect(func() -> void:
+			if q == queue and idx < queue.size():
+				_fetch(idx, false)
+				_prefetch(idx + 1))
+	else:
+		print("[Subsonic] %s: out of the tree: the cache fill after the stream is skipped" % name)
 	state_changed.emit()
 	return true
 
@@ -1272,6 +1346,10 @@ func _on_vlc_error() -> void:
 
 
 func _on_track_finished() -> void:
+	if not is_inside_tree():
+		# libVLC reports an end while the room is torn down: the base handler would advance or flush the emitter.
+		_stop_out_of_tree("track end")
+		return
 	if source == Source.RADIO and _radio_wanted and not NetworkManager.is_client():
 		# A radio does not end: the stream dropped. Try again a few times, then say so.
 		is_playing = false
@@ -1285,9 +1363,13 @@ func _on_track_finished() -> void:
 		print("[Subsonic] %s: %s dropped, retrying (%d of %d)" % [name, station.get("name", "?"), _radio_retries, RADIO_RETRIES])
 		status = "LOADING"
 		state_changed.emit()
-		get_tree().create_timer(RADIO_RETRY_SECONDS).timeout.connect(func() -> void:
-			if _radio_wanted and source == Source.RADIO:
-				play())
+		if is_inside_tree():
+			get_tree().create_timer(RADIO_RETRY_SECONDS).timeout.connect(func() -> void:
+				if _radio_wanted and source == Source.RADIO:
+					play())
+		else:
+			print("[Subsonic] %s: out of the tree: the radio retry is not scheduled" % name)
+			status = ""
 		return
 	if _stream_started_msec > 0 and source == Source.LIBRARY and Time.get_ticks_msec() - _stream_started_msec < 6000 \
 			and _vlc_time_sec() < 1.0:
@@ -1363,7 +1445,7 @@ func _media_now_playing() -> Dictionary:
 	if _blank >= 0.0:
 		title = "(blank tape)"
 	elif _track_idx >= 0 and _track_idx < _tracks.size():
-		title = _tracks[_track_idx].get_file().get_basename()
+		title = track_name(_tracks[_track_idx])
 	var fmt := "CD" if mode == Mode.CD else "TAPE  SIDE %s" % TapeSides.side_name(_side)
 	var after := _pick_preview() if mode == Mode.CD else (_track_idx + 1 if _track_idx + 1 < _tracks.size() else -1)
 	# A tape's counter is the time run on the side (what is written on the cassette), playing or stopped.
@@ -1374,7 +1456,7 @@ func _media_now_playing() -> Dictionary:
 	return {"source": "media", "tape": mode == Mode.TAPE, "side": TapeSides.side_name(_side), "title": title, "artist": "", "album": media_label(), "position": pos,
 		"loaded": has_media_in_bay(), "stopped": not is_playing,
 		"length": _vlc_length_sec(), "paused": is_paused(), "index": _track_idx, "count": _tracks.size(), "format": fmt,
-		"next": _tracks[after].get_file().get_basename() if after >= 0 and after < _tracks.size() else "",
+		"next": track_name(_tracks[after]) if after >= 0 and after < _tracks.size() else "",
 		"shuffle": shuffle if mode == Mode.CD else false, "repeat": repeat if mode == Mode.CD else 0}
 
 

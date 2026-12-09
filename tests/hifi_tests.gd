@@ -6,7 +6,7 @@ const Config = preload("res://mods/xenu.subsonic/scripts/sb_config.gd")
 const Body = preload("res://mods/xenu.subsonic/scripts/hifi_model.gd")
 const Pages = preload("res://mods/xenu.subsonic/scripts/sb_pages.gd")
 const HifiPanel = preload("res://mods/xenu.subsonic/scripts/hifi_options_panel.gd")
-const EXPECTED_CASES := 117
+const EXPECTED_CASES := 119
 const SCRATCH := "user://sb_hifi_scratch"
 
 var _cases := 0
@@ -328,6 +328,12 @@ func _modes(hifi: SubsonicHifi) -> void:
 	_check(hifi.mode == SubsonicHifi.Mode.CD and hifi.has_media_in_bay(), "a disc put in the bay (nothing playing) takes the unit to CD")
 	_check(hifi._tracks.size() == 2 and hifi.media_label() == "Test Disc" and hifi.has_track_skip(), "its tracks are read as a CD's are")
 	_check(hifi.media_tracks() == ["01 First", "02 Second"], "and named without their extension")
+	# On a RetroXR that streams from a media server, a track is named by the title its carrier gave, never by an id.
+	var titler := _Titler.new()
+	SubsonicHifi.media_titles = titler
+	_check(hifi.media_tracks() == ["Title of 01 First.mp3", "Title of 02 Second.mp3"], "a RetroXR's media_servers() names the tracks")
+	SubsonicHifi.media_titles = null
+	_check(hifi.media_tracks() == ["01 First", "02 Second"], "and with none the file's name stays")
 	hifi.browser.go_home()
 	var home: Array = hifi.browser.page()["rows"].map(func(r: Dictionary) -> String: return r["text"])
 	_check(home == ["1. 01 First", "2. 02 Second"], "the CD home page is the disc's tracks and nothing else (%s)" % str(home))
@@ -531,3 +537,8 @@ func _finish() -> void:
 		get_tree().quit(1)
 		return
 	get_tree().quit(1 if _failed > 0 else 0)
+
+
+class _Titler extends RefCounted:
+	func track_title(path: String) -> String:
+		return "Title of " + path.get_file()

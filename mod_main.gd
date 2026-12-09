@@ -8,10 +8,15 @@ extends RetroMod
 
 const HIFI_TYPE := "xenu.subsonic:hifi"
 const SPAWN_TAB := "electronics"
+const Hifi := preload("res://mods/xenu.subsonic/scripts/subsonic_hifi.gd")
 
 
 func register(api: ModApi) -> void:
 	api.log_line("registering")
+	# A RetroXR that streams discs and tapes from Jellyfin / Subsonic names their tracks; an older one has no such call.
+	if api.has_method("media_servers"):
+		Hifi.media_titles = api.media_servers()
+		api.log_line("[Subsonic] track titles come from the player's media servers")
 	var menu := {"label": "Subsonic Hi-Fi NAVI-AZ95"}
 	# A hi-fi belongs on the SPAWN menu's Electronics tab. A RetroXR without tabs ignores the key and lists it under
 	# Objects; one with tabs but no Electronics would fail the registration on it, so ask only where it exists.
