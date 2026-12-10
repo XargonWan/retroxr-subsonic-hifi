@@ -10,7 +10,8 @@
 ## token and password never reach a log (Api.redact).
 extends Node
 
-const Api = preload("res://mods/xenu.subsonic/scripts/sb_api.gd")
+const Api = preload("res://mods/xargon.subsonic/scripts/sb_api.gd")
+const Central = preload("res://mods/xargon.subsonic/scripts/sb_central.gd")
 
 signal auth_failed
 signal reachable_changed(reachable: bool)
@@ -21,8 +22,14 @@ signal sign_in_failed(message: String)
 const TIMEOUT_SECONDS := 20.0
 const DOWNLOAD_TIMEOUT_SECONDS := 120.0
 
-var base := ""
-var user := ""
+## On a RetroXR with global connectors the server and the account are the game's (OPTIONS > Connectors), and every call
+## is made by the game as the player: no salt or token is held here. Otherwise the client's own, as ever.
+var base := "":
+	get:
+		return Api.normalize_server(Central.server_url()) if Central.supported() else base
+var user := "":
+	get:
+		return Central.user_name() if Central.supported() else user
 var token := ""
 var salt := ""
 var reachable := true
@@ -37,6 +44,8 @@ func configure(server: String, a_user: String = "", a_token: String = "", a_salt
 
 
 func has_login() -> bool:
+	if Central.supported():
+		return Central.available()
 	return not base.is_empty() and not user.is_empty() and not token.is_empty() and not salt.is_empty()
 
 
@@ -46,6 +55,8 @@ func inflight() -> int:
 
 ## The URL of a call with this client's credentials (for libVLC, which cannot send headers). Never log it raw.
 func url_for(call: Array) -> String:
+	if Central.supported():
+		return str(Central.ms.open_url("subsonic", call[0], Central.params_of(call)))
 	return Api.url(base, call[0], user, token, salt, call[1])
 
 
@@ -94,6 +105,9 @@ func call_api(call: Array, cb: Callable) -> void:
 	if not has_login():
 		_call(cb, false, "not signed in", 0)
 		return
+	if Central.supported():
+		_central_call(call, cb)
+		return
 	var url := url_for(call)
 	_get_json(url, func(ok: bool, data: Variant, code: int) -> void:
 		if not ok:
@@ -114,6 +128,9 @@ func fetch_bytes(call: Array, cb: Callable) -> void:
 	if not has_login():
 		_call(cb, false, "not signed in", 0)
 		return
+	if Central.supported():
+		_central_bytes(call, cb)
+		return
 	_request(url_for(call), "", TIMEOUT_SECONDS, func(ok: bool, bytes: Variant, code: int) -> void:
 		if ok and _is_json_error(bytes as PackedByteArray):
 			print("[Subsonic] %s: the server answered with an error instead of a file" % call[0])
@@ -132,6 +149,9 @@ func get_bytes(url: String, cb: Callable) -> void:
 func download(call: Array, dest: String, cb: Callable) -> void:
 	if not has_login():
 		_call(cb, false, "not signed in", 0)
+		return
+	if Central.supported():
+		_central_download(call, dest, cb)
 		return
 	_request(url_for(call), dest, DOWNLOAD_TIMEOUT_SECONDS, func(ok: bool, _d: Variant, code: int) -> void:
 		if ok and _file_is_json_error(dest):
@@ -153,6 +173,69 @@ func get_json(url: String, cb: Callable) -> void:
 func get_text(url: String, cb: Callable) -> void:
 	_request(url, "", TIMEOUT_SECONDS, func(ok: bool, bytes: Variant, code: int) -> void:
 		_call(cb, ok, (bytes as PackedByteArray).get_string_from_utf8() if ok else bytes, code))
+
+
+# --- the game's connection ----------------------------------------------------------------------------
+
+## A call made by the game as the player. Its answer is the "subsonic-response" body (or, for a refusal, that body with
+## the error in it), put back in the shape sb_api parses so the two paths end the same way.
+func _central_call(call: Array, cb: Callable) -> void:
+	_inflight += 1
+	var res: Dictionary = await Central.ms.request("subsonic", self, call[0], HTTPClient.METHOD_GET, Central.params_of(call))
+	_inflight -= 1
+	var code := int(res.get("code", 0))
+	var body: Variant = res.get("data", null)
+	if body is Dictionary:
+		# Subsonic answered (an "ok" or a "failed" document): the same reading as a direct call.
+		_set_reachable(true)
+		var r := Api.parse_response({"subsonic-response": body})
+		if r["ok"]:
+			_call(cb, true, r["body"], 0)
+			return
+		print("[Subsonic] %s: %s (error %d)" % [call[0], r["message"], r["code"]])
+		if r["code"] == 40 or r["code"] == 41:
+			auth_failed.emit()
+		_call(cb, false, _why(r), r["code"])
+		return
+	if code == 0:
+		print("[Subsonic] %s: no answer through the game's connection (%s)" % [call[0], str(res.get("error", ""))])
+		_set_reachable(false)
+		_call(cb, false, "no answer from the server", 0)
+		return
+	_set_reachable(true)
+	print("[Subsonic] %s: HTTP %d" % [call[0], code])
+	if code == 401 or code == 403:
+		auth_failed.emit()
+	_call(cb, false, "HTTP %d" % code, code)
+
+
+func _central_download(call: Array, dest: String, cb: Callable) -> void:
+	_inflight += 1
+	var res: Dictionary = await Central.ms.download("subsonic", self, call[0], dest, Central.params_of(call))
+	_inflight -= 1
+	var code := int(res.get("code", 0))
+	if bool(res.get("ok", false)):
+		_set_reachable(true)
+		_call(cb, true, dest, code)
+		return
+	if code == 0 and str(res.get("error", "")).is_empty():
+		_set_reachable(false)
+	print("[Subsonic] %s: could not download (%s)" % [call[0], str(res.get("error", ""))])
+	if code == 401 or code == 403:
+		auth_failed.emit()
+	_call(cb, false, str(res.get("error", "the server could not serve it")), code)
+
+
+## Bytes of a call that answers with a file (a cover): the game saves it, it is read back and the file removed.
+func _central_bytes(call: Array, cb: Callable) -> void:
+	var tmp := "user://subsonic_bytes_%d.tmp" % Time.get_ticks_usec()
+	_central_download(call, tmp, func(ok: bool, data: Variant, code: int) -> void:
+		if not ok:
+			_call(cb, false, data, code)
+			return
+		var bytes := FileAccess.get_file_as_bytes(tmp)
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(tmp))
+		_call(cb, true, bytes, code))
 
 
 # --- the request ---------------------------------------------------------------------------------------

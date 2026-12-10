@@ -2,10 +2,10 @@
 ## address used refuses connections at once (127.0.0.1:9), so no test ever touches the player's real login or network.
 extends Node
 
-const Config = preload("res://mods/xenu.subsonic/scripts/sb_config.gd")
-const Body = preload("res://mods/xenu.subsonic/scripts/hifi_model.gd")
-const Pages = preload("res://mods/xenu.subsonic/scripts/sb_pages.gd")
-const HifiPanel = preload("res://mods/xenu.subsonic/scripts/hifi_options_panel.gd")
+const Config = preload("res://mods/xargon.subsonic/scripts/sb_config.gd")
+const Body = preload("res://mods/xargon.subsonic/scripts/hifi_model.gd")
+const Pages = preload("res://mods/xargon.subsonic/scripts/sb_pages.gd")
+const HifiPanel = preload("res://mods/xargon.subsonic/scripts/hifi_options_panel.gd")
 const EXPECTED_CASES := 119
 const SCRATCH := "user://sb_hifi_scratch"
 
@@ -36,7 +36,7 @@ func _run() -> void:
 	DirAccess.remove_absolute(SCRATCH + "/settings.json")
 	for f in DirAccess.get_files_at(SCRATCH + "/cache"):
 		DirAccess.remove_absolute(SCRATCH + "/cache/" + f)
-	var hifi := (load("res://mods/xenu.subsonic/scenes/subsonic_hifi.tscn") as PackedScene).instantiate() as SubsonicHifi
+	var hifi := (load("res://mods/xargon.subsonic/scenes/subsonic_hifi.tscn") as PackedScene).instantiate() as SubsonicHifi
 	add_child(hifi)
 	var cam := Camera3D.new()
 	add_child(cam)
@@ -407,7 +407,7 @@ func _memory(hifi: SubsonicHifi) -> void:
 	_check((Config.load_all()["last"]["net"]["queue"] as Array).size() == 3, "and the queue is kept while the unit is on FM")
 	# A unit that starts on NET takes the queue up at the track it was on, and waits for PLAY (it was not playing).
 	Config.set_value("mode", null)
-	var again := (load("res://mods/xenu.subsonic/scenes/subsonic_hifi.tscn") as PackedScene).instantiate() as SubsonicHifi
+	var again := (load("res://mods/xargon.subsonic/scenes/subsonic_hifi.tscn") as PackedScene).instantiate() as SubsonicHifi
 	add_child(again)
 	await _frames(2)
 	_check(again.mode == SubsonicHifi.Mode.INTERNET and again.source == SubsonicHifi.Source.LIBRARY and again.queue.size() == 3 and again._track_idx == 1, "a unit that starts takes the queue up at the track it was on")
@@ -415,7 +415,7 @@ func _memory(hifi: SubsonicHifi) -> void:
 	again.queue_free()
 	# And on FM, the station it was tuned to.
 	Config.set_value("mode", SubsonicHifi.Mode.RADIO)
-	var fm_unit := (load("res://mods/xenu.subsonic/scenes/subsonic_hifi.tscn") as PackedScene).instantiate() as SubsonicHifi
+	var fm_unit := (load("res://mods/xargon.subsonic/scenes/subsonic_hifi.tscn") as PackedScene).instantiate() as SubsonicHifi
 	add_child(fm_unit)
 	await _frames(2)
 	_check(fm_unit.mode == SubsonicHifi.Mode.RADIO and str(fm_unit.station.get("url", "")) == "https://nightwave.example/live" and fm_unit.source == SubsonicHifi.Source.RADIO, "and the station it was tuned to")

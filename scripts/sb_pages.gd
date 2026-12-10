@@ -271,7 +271,7 @@ static func song_rows(songs: Array, play_all_label := "▶ Play all") -> Array:
 	var i := 0
 	for s: Dictionary in songs:
 		var num := "%d. " % s["track"] if int(s["track"]) > 0 else ""
-		var dur := preload("res://mods/xenu.subsonic/scripts/sb_api.gd").format_time(int(s["duration"]))
+		var dur := preload("res://mods/xargon.subsonic/scripts/sb_api.gd").format_time(int(s["duration"]))
 		rows.append(row(num + str(s["title"]), "play_song", i, "%s · %s" % [str(s["artist"]), dur] if not str(s["artist"]).is_empty() else dur))
 		i += 1
 	return rows

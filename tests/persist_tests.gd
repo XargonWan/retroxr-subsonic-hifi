@@ -2,11 +2,11 @@
 ## seated, in the bays, and the cassette plays on. Run with tests/run_all.py (Godot through the host).
 extends Node
 
-const TYPE := "xenu.subsonic:hifi"
+const TYPE := "xargon.subsonic:hifi"
 const SCRATCH := "user://sb_persist"
 const EXPECTED_CASES := 13
-const Body = preload("res://mods/xenu.subsonic/scripts/hifi_model.gd")
-const Config = preload("res://mods/xenu.subsonic/scripts/sb_config.gd")
+const Body = preload("res://mods/xargon.subsonic/scripts/hifi_model.gd")
+const Config = preload("res://mods/xargon.subsonic/scripts/sb_config.gd")
 
 var _cases := 0
 var _failed := 0
@@ -41,11 +41,11 @@ func _run() -> void:
 	OS.set_environment("XENU_SB_CACHE", SCRATCH + "/cache")
 	DirAccess.make_dir_recursive_absolute(SCRATCH + "/cache")
 	DirAccess.remove_absolute(SCRATCH + "/settings.json")
-	ScenePersistence.register_mod_object(TYPE, "res://mods/xenu.subsonic/scenes/subsonic_hifi.tscn", "xenu.subsonic")
+	ScenePersistence.register_mod_object(TYPE, "res://mods/xargon.subsonic/scenes/subsonic_hifi.tscn", "xargon.subsonic")
 	var sp := ScenePersistence.new("arcade")
 	var root := Node3D.new()
 	add_child(root)
-	var hifi := (load("res://mods/xenu.subsonic/scenes/subsonic_hifi.tscn") as PackedScene).instantiate() as SubsonicHifi
+	var hifi := (load("res://mods/xargon.subsonic/scenes/subsonic_hifi.tscn") as PackedScene).instantiate() as SubsonicHifi
 	hifi.set_meta(ScenePersistence.MOD_TYPE_META, TYPE)
 	root.add_child(hifi)
 	var cam := Camera3D.new()

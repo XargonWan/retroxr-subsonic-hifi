@@ -15,15 +15,16 @@
 class_name SubsonicHifi
 extends RetroAudioPlayer
 
-const Api = preload("res://mods/xenu.subsonic/scripts/sb_api.gd")
-const Radio = preload("res://mods/xenu.subsonic/scripts/radio.gd")
-const Config = preload("res://mods/xenu.subsonic/scripts/sb_config.gd")
-const Cache = preload("res://mods/xenu.subsonic/scripts/sb_cache.gd")
-const Client = preload("res://mods/xenu.subsonic/scripts/sb_client.gd")
-const OptionsPanel = preload("res://mods/xenu.subsonic/scripts/hifi_options_panel.gd")
-const Body = preload("res://mods/xenu.subsonic/scripts/hifi_model.gd")
-const Browser = preload("res://mods/xenu.subsonic/scripts/hifi_browser.gd")
-const ScreenScene = preload("res://mods/xenu.subsonic/scenes/hifi_screen.tscn")
+const Api = preload("res://mods/xargon.subsonic/scripts/sb_api.gd")
+const Radio = preload("res://mods/xargon.subsonic/scripts/radio.gd")
+const Config = preload("res://mods/xargon.subsonic/scripts/sb_config.gd")
+const Cache = preload("res://mods/xargon.subsonic/scripts/sb_cache.gd")
+const Client = preload("res://mods/xargon.subsonic/scripts/sb_client.gd")
+const Central = preload("res://mods/xargon.subsonic/scripts/sb_central.gd")
+const OptionsPanel = preload("res://mods/xargon.subsonic/scripts/hifi_options_panel.gd")
+const Body = preload("res://mods/xargon.subsonic/scripts/hifi_model.gd")
+const Browser = preload("res://mods/xargon.subsonic/scripts/hifi_browser.gd")
+const ScreenScene = preload("res://mods/xargon.subsonic/scenes/hifi_screen.tscn")
 const ViewportScene = preload("res://addons/godot-xr-tools/objects/viewport_2d_in_3d.tscn")
 
 enum Source { NONE, LIBRARY, RADIO, MEDIA }
@@ -444,7 +445,7 @@ func _log_tag() -> String:
 
 
 func deck_save_type() -> String:
-	return "xenu.subsonic:hifi"
+	return "xargon.subsonic:hifi"
 
 
 ## The TAB menu (the spawn menu asks every object that has this).
@@ -811,6 +812,9 @@ func remove_media() -> void:
 # --- the login -----------------------------------------------------------------------------------------
 
 func set_server(address: String) -> void:
+	if Central.supported():
+		print("[Subsonic] %s: the server is the game's (OPTIONS > Connectors), the address is not taken here" % name)
+		return
 	var norm := Api.normalize_server(address)
 	if norm != client.base:
 		# Another server: what the old one listed is no longer ours to show.
@@ -824,6 +828,11 @@ func set_server(address: String) -> void:
 ## One attempt at a time, and never with an empty password (a second press of the button comes with its field already
 ## cleared): such a press would be refused by the server and mark a login that worked as failed.
 func sign_in(user: String, password: String, done: Callable = Callable()) -> void:
+	if Central.supported():
+		print("[Subsonic] %s: the account is the game's (OPTIONS > Connectors), nothing is signed in here" % name)
+		if done.is_valid():
+			done.call(is_signed_in(), "Sign in from OPTIONS > Connectors")
+		return
 	if _signing_in:
 		print("[Subsonic] %s: a sign-in is already on its way: this press is ignored" % name)
 		return
@@ -868,6 +877,8 @@ func sign_in(user: String, password: String, done: Callable = Callable()) -> voi
 
 
 func sign_out() -> void:
+	if Central.supported():
+		return
 	stop()
 	Config.forget_login()
 	client.configure(client.base, client.user, "", "")

@@ -1,12 +1,12 @@
 ## The screen's browser (hifi_browser.gd) against a stand-in for the Hi-Fi: what each press fetches, queues and tunes,
 ## that a stale answer never rewrites the page now showing, and the keyboard. No server, no game objects:
 ##
-##   godot --headless --path RetroXR --script res://mods/xenu.subsonic/tests/browser_tests.gd
+##   godot --headless --path RetroXR --script res://mods/xargon.subsonic/tests/browser_tests.gd
 extends SceneTree
 
-const Browser = preload("res://mods/xenu.subsonic/scripts/hifi_browser.gd")
-const Pages = preload("res://mods/xenu.subsonic/scripts/sb_pages.gd")
-const Config = preload("res://mods/xenu.subsonic/scripts/sb_config.gd")
+const Browser = preload("res://mods/xargon.subsonic/scripts/hifi_browser.gd")
+const Pages = preload("res://mods/xargon.subsonic/scripts/sb_pages.gd")
+const Config = preload("res://mods/xargon.subsonic/scripts/sb_config.gd")
 
 const EXPECTED_CASES := 65
 

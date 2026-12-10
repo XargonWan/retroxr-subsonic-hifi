@@ -1,6 +1,6 @@
 ![Subsonic Hi-Fi NAVI-AZ95](res/thumbnail.png)
 
-# Subsonic Hi-Fi NAVI-AZ95 (`xenu.subsonic`)
+# Subsonic Hi-Fi NAVI-AZ95 (`xargon.subsonic`)
 
 A hi-fi CD changer for the [RetroXR](https://github.com/RetroXR/RetroXR) room that plays your own music server and
 internet radio.
@@ -10,6 +10,8 @@ internet radio.
 - **Internet radio**: Icecast and Shoutcast style streams and playlists, tested with
   [AzuraCast](https://www.azuracast.com), whose now-playing information the unit reads. Add your own stations from the
   TAB menu; the stations your server keeps (Navidrome: Radios) are listed with them.
+- **No sign-in of its own** on a RetroXR with global connectors: set Subsonic / Navidrome up once in OPTIONS > Connectors and
+  the hi-fi connects by itself (an older RetroXR keeps the TAB menu's own sign-in).
 - **Local cache**: a size-capped cache of the tracks you play (default 50 MB, set from the TAB menu).
 
 ## Screenshots
@@ -18,12 +20,12 @@ internet radio.
 
 ## Install
 
-Get `xenu.subsonic-<version>.zip` from the [releases](../../releases) and put it in your RetroXR data folder, under
+Get `xargon.subsonic-<version>.zip` from the [releases](../../releases) and put it in your RetroXR data folder, under
 `mods/` (`~/retroxr/mods/` on desktop). Then enable it in the MODS tab.
 
 ## Build the pack
 
-    python3 tools/pack_mod.py            # writes dist/xenu.subsonic-<version>.zip and reads it back
+    python3 tools/pack_mod.py            # writes dist/xargon.subsonic-<version>.zip and reads it back
     python3 tools/pack.py                # builds the pack and deploys it to ~/retroxr/mods/ (local testing)
 
 The pack holds source files only. `res/` (the thumbnail and the screenshots) stays out of it, except the thumbnail,

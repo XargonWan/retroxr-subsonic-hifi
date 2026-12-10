@@ -1,5 +1,5 @@
 ## Pictures of the Hi-Fi in a little room of its own (windowed; a headless renderer returns blanks):
-##   OUT=dir godot --path RetroXR --resolution 320x240 --position 20,20 res://mods/xenu.subsonic/tests/body_render_probe.tscn
+##   OUT=dir godot --path RetroXR --resolution 320x240 --position 20,20 res://mods/xargon.subsonic/tests/body_render_probe.tscn
 ## Settings go to a scratch file so the player's real server is not touched. The screen shows a sample queue.
 extends Node
 
@@ -37,7 +37,7 @@ func _run() -> void:
 	var light := DirectionalLight3D.new()
 	light.rotation_degrees = Vector3(-50, 30, 0)
 	vp.add_child(light)
-	var h := (load("res://mods/xenu.subsonic/scenes/subsonic_hifi.tscn") as PackedScene).instantiate() as SubsonicHifi
+	var h := (load("res://mods/xargon.subsonic/scenes/subsonic_hifi.tscn") as PackedScene).instantiate() as SubsonicHifi
 	vp.add_child(h)
 	h.set("ignore_gravity", true)
 	h.set("freeze", true)

@@ -15,7 +15,7 @@ import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-GODOT = os.environ.get("GODOT", os.path.expanduser("~/Godot/Godot_v4.7.2-stable_linux.x86_64"))
+GODOT = os.environ.get("GODOT", os.path.expanduser("~/Godot/Godot_v4.8-retroxr_linux.x86_64"))
 PROJECT = os.environ.get("RETROXR_PROJECT", os.path.expanduser("~/gits/RetroXR-xargon/RetroXR"))
 OUT = os.path.expanduser("~/.cache/sb-run")
 
@@ -39,7 +39,7 @@ def main() -> int:
     if host:
         # flatpak-spawn only forwards what --env= names.
         cmd = ["flatpak-spawn", "--host"] + ["--env=%s=%s" % (k, env[k]) for k in pass_through if env.get(k)]
-    cmd += [GODOT, "--headless", "--path", PROJECT, "res://mods/xenu.subsonic/tests/live_probe.tscn", "--", "--no-mods"]
+    cmd += [GODOT, "--headless", "--path", PROJECT, "res://mods/xargon.subsonic/tests/live_probe.tscn", "--", "--no-mods"]
     with open(log, "w") as f:
         rc = subprocess.run(cmd, stdout=f, stderr=subprocess.STDOUT, env=env, timeout=300).returncode
     text = open(log, errors="replace").read()

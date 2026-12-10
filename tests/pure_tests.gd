@@ -1,16 +1,16 @@
 ## Pure-logic tests: the Subsonic API's URLs, auth and parsing (sb_api), radio (radio), the settings (sb_config)
 ## and the cache (sb_cache). Touches no node and no network:
 ##
-##   godot --headless --path RetroXR --script res://mods/xenu.subsonic/tests/pure_tests.gd
+##   godot --headless --path RetroXR --script res://mods/xargon.subsonic/tests/pure_tests.gd
 ##
 ## EXPECTED_CASES guards against a script error that stops the run early and still prints "0 failed".
 extends SceneTree
 
-const Api = preload("res://mods/xenu.subsonic/scripts/sb_api.gd")
-const Radio = preload("res://mods/xenu.subsonic/scripts/radio.gd")
-const Config = preload("res://mods/xenu.subsonic/scripts/sb_config.gd")
-const Cache = preload("res://mods/xenu.subsonic/scripts/sb_cache.gd")
-const Pages = preload("res://mods/xenu.subsonic/scripts/sb_pages.gd")
+const Api = preload("res://mods/xargon.subsonic/scripts/sb_api.gd")
+const Radio = preload("res://mods/xargon.subsonic/scripts/radio.gd")
+const Config = preload("res://mods/xargon.subsonic/scripts/sb_config.gd")
+const Cache = preload("res://mods/xargon.subsonic/scripts/sb_cache.gd")
+const Pages = preload("res://mods/xargon.subsonic/scripts/sb_pages.gd")
 
 const EXPECTED_CASES := 167
 const SCRATCH := "user://sb_pure_scratch"

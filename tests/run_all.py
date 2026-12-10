@@ -12,10 +12,10 @@ import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-GODOT = os.environ.get("GODOT", os.path.expanduser("~/Godot/Godot_v4.7.2-stable_linux.x86_64"))
+GODOT = os.environ.get("GODOT", os.path.expanduser("~/Godot/Godot_v4.8-retroxr_linux.x86_64"))
 PROJECT = os.environ.get("RETROXR_PROJECT", os.path.expanduser("~/gits/RetroXR-xargon/RetroXR"))
 OUT = os.path.expanduser("~/.cache/sb-run")
-MOD = "res://mods/xenu.subsonic/"
+MOD = "res://mods/xargon.subsonic/"
 
 # (path under the mod, extra args). A .gd runs as --script, a .tscn as a scene.
 SUITES = [
@@ -25,6 +25,7 @@ SUITES = [
     ("tests/hifi_tests.tscn", []),
     ("tests/persist_tests.tscn", []),
     ("tests/login_tests.tscn", []),
+    ("tests/central_tests.tscn", []),
 ]
 
 

@@ -3,7 +3,7 @@
 extends Node
 
 const EXPECTED_CASES := 12
-const TYPE := "xenu.subsonic:hifi"
+const TYPE := "xargon.subsonic:hifi"
 
 var _cases := 0
 var _failed := 0
@@ -21,10 +21,10 @@ func _ready() -> void:
 
 
 func _run() -> void:
-	var json: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://mods/xenu.subsonic/mod.json"))
+	var json: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://mods/xargon.subsonic/mod.json"))
 	_check(json is Dictionary, "mod.json parses")
 	var manifest := ModManifest.parse(json as Dictionary)
-	_check(manifest != null and manifest.id == "xenu.subsonic", "the manifest is valid and named xenu.subsonic")
+	_check(manifest != null and manifest.id == "xargon.subsonic", "the manifest is valid and named xargon.subsonic")
 	_check(manifest.claims.is_empty(), "it claims no shipped file")
 	var script := load(manifest.entry) as GDScript
 	_check(script != null, "the entry script loads")

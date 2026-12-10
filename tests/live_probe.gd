@@ -5,10 +5,10 @@
 ##       python3 tests/run_live.py
 extends Node
 
-const Api = preload("res://mods/xenu.subsonic/scripts/sb_api.gd")
-const Radio = preload("res://mods/xenu.subsonic/scripts/radio.gd")
-const Client = preload("res://mods/xenu.subsonic/scripts/sb_client.gd")
-const Cache = preload("res://mods/xenu.subsonic/scripts/sb_cache.gd")
+const Api = preload("res://mods/xargon.subsonic/scripts/sb_api.gd")
+const Radio = preload("res://mods/xargon.subsonic/scripts/radio.gd")
+const Client = preload("res://mods/xargon.subsonic/scripts/sb_client.gd")
+const Cache = preload("res://mods/xargon.subsonic/scripts/sb_cache.gd")
 
 var _fails := 0
 var _client: Node = null
@@ -130,7 +130,7 @@ func _radio(public_url: String) -> void:
 
 ## The object: sign in through it, play the library track from the cache, then tune the radio.
 func _object(url: String, user: String, pw: String, radio: String) -> void:
-	var scene := load("res://mods/xenu.subsonic/scenes/subsonic_hifi.tscn") as PackedScene
+	var scene := load("res://mods/xargon.subsonic/scenes/subsonic_hifi.tscn") as PackedScene
 	var hifi := scene.instantiate() as SubsonicHifi
 	add_child(hifi)
 	await get_tree().process_frame

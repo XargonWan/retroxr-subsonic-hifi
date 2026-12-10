@@ -5,8 +5,8 @@ extends Node
 
 const URL := "http://127.0.0.1:4599"
 const SCRATCH := "user://sb_login"
-const Config = preload("res://mods/xenu.subsonic/scripts/sb_config.gd")
-const Pages = preload("res://mods/xenu.subsonic/scripts/sb_pages.gd")
+const Config = preload("res://mods/xargon.subsonic/scripts/sb_config.gd")
+const Pages = preload("res://mods/xargon.subsonic/scripts/sb_pages.gd")
 
 var _cases := 0
 var _failed := 0
@@ -36,7 +36,7 @@ func _wait(box: Dictionary, key: String, seconds := 8.0) -> void:
 
 
 func _unit() -> SubsonicHifi:
-	var h := (load("res://mods/xenu.subsonic/scenes/subsonic_hifi.tscn") as PackedScene).instantiate() as SubsonicHifi
+	var h := (load("res://mods/xargon.subsonic/scenes/subsonic_hifi.tscn") as PackedScene).instantiate() as SubsonicHifi
 	add_child(h)
 	await _frames(3)
 	return h

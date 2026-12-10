@@ -9,9 +9,9 @@
 ## page now showing).
 extends RefCounted
 
-const Api = preload("res://mods/xenu.subsonic/scripts/sb_api.gd")
-const Pages = preload("res://mods/xenu.subsonic/scripts/sb_pages.gd")
-const Config = preload("res://mods/xenu.subsonic/scripts/sb_config.gd")
+const Api = preload("res://mods/xargon.subsonic/scripts/sb_api.gd")
+const Pages = preload("res://mods/xargon.subsonic/scripts/sb_pages.gd")
+const Config = preload("res://mods/xargon.subsonic/scripts/sb_config.gd")
 
 signal changed
 

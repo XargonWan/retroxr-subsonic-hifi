@@ -1,4 +1,4 @@
-Subsonic Hi-Fi NAVI-AZ95 (xenu.subsonic)
+Subsonic Hi-Fi NAVI-AZ95 (xargon.subsonic)
 
 A hi-fi CD changer for the RetroXR room that plays your own music server and internet radio.
 

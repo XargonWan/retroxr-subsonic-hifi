@@ -1,6 +1,6 @@
 # What this mod hit in the RetroXR mod API (for the RetroXR developer)
 
-Written while building the Subsonic Hi-Fi (`xenu.subsonic`) on RetroXR master `00256b3f`. The mod changes nothing in
+Written while building the Subsonic Hi-Fi (`xargon.subsonic`) on RetroXR master `00256b3f`. The mod changes nothing in
 RetroXR; everything below is a place where it carries its own copy of something that could live once in the game.
 Each item says what the mod does today, where, and the smallest change that would let it stop.
 

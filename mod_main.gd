@@ -6,13 +6,19 @@
 ## The type string is written into save slots; it is permanent once anyone has used it.
 extends RetroMod
 
-const HIFI_TYPE := "xenu.subsonic:hifi"
+const HIFI_TYPE := "xargon.subsonic:hifi"
 const SPAWN_TAB := "electronics"
-const Hifi := preload("res://mods/xenu.subsonic/scripts/subsonic_hifi.gd")
+const LegacyIds := preload("res://mods/xargon.subsonic/scripts/legacy_ids.gd")
+const Hifi := preload("res://mods/xargon.subsonic/scripts/subsonic_hifi.gd")
+const Central := preload("res://mods/xargon.subsonic/scripts/sb_central.gd")
 
 
 func register(api: ModApi) -> void:
+	# First of all: the data of the xenu.subsonic this mod used to be published as, before anything reads it.
+	LegacyIds.migrate()
 	api.log_line("registering")
+	# The game's own Subsonic connection, when it has one (older builds: the Hi-Fi's own sign-in).
+	Central.adopt(api)
 	# A RetroXR that streams discs and tapes from Jellyfin / Subsonic names their tracks; an older one has no such call.
 	if api.has_method("media_servers"):
 		Hifi.media_titles = api.media_servers()
@@ -25,7 +31,7 @@ func register(api: ModApi) -> void:
 		api.log_line("[Subsonic] SPAWN menu: Electronics tab")
 	else:
 		api.log_line("[Subsonic] SPAWN menu: this RetroXR has no Electronics tab, falling back to Objects")
-	api.register_object(HIFI_TYPE, "res://mods/xenu.subsonic/scenes/subsonic_hifi.tscn", menu)
+	api.register_object(HIFI_TYPE, "res://mods/xargon.subsonic/scenes/subsonic_hifi.tscn", menu)
 
 
 ## Does the running RetroXR's SpawnCatalog offer an Electronics tab? Read as data, so a build without SPAWN_TABS

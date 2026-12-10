@@ -1,5 +1,5 @@
 ## Cut-out renders (transparent background) of the Hi-Fi: side and three-quarter, cropped to the model.
-##   OUT=dir godot --path RetroXR --resolution 320x240 --position 20,20 res://mods/xenu.subsonic/tests/cutout_render_probe.tscn
+##   OUT=dir godot --path RetroXR --resolution 320x240 --position 20,20 res://mods/xargon.subsonic/tests/cutout_render_probe.tscn
 ## Windowed (a headless renderer returns blanks). Settings go to a scratch file, the real server is not touched.
 extends Node
 
@@ -70,7 +70,7 @@ func _run() -> void:
 	fill.rotation_degrees = Vector3(-15, -120, 0)
 	fill.light_energy = 0.35
 	vp.add_child(fill)
-	var h := (load("res://mods/xenu.subsonic/scenes/subsonic_hifi.tscn") as PackedScene).instantiate() as SubsonicHifi
+	var h := (load("res://mods/xargon.subsonic/scenes/subsonic_hifi.tscn") as PackedScene).instantiate() as SubsonicHifi
 	vp.add_child(h)
 	h.set("ignore_gravity", true)
 	h.set("freeze", true)

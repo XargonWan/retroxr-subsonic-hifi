@@ -1,6 +1,6 @@
 [gd_scene load_steps=2 format=3]
 
-[ext_resource type="Script" path="res://mods/xenu.subsonic/scripts/hifi_screen.gd" id="1_ui"]
+[ext_resource type="Script" path="res://mods/xargon.subsonic/scripts/hifi_screen.gd" id="1_ui"]
 
 [node name="HifiScreen" type="Control"]
 layout_mode = 3

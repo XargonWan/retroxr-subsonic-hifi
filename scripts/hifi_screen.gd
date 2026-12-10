@@ -6,8 +6,8 @@
 ## Colours are an LCD's: near-black blue with cyan text, amber for the cursor row.
 extends Control
 
-const Pages = preload("res://mods/xenu.subsonic/scripts/sb_pages.gd")
-const Api = preload("res://mods/xenu.subsonic/scripts/sb_api.gd")
+const Pages = preload("res://mods/xargon.subsonic/scripts/sb_pages.gd")
+const Api = preload("res://mods/xargon.subsonic/scripts/sb_api.gd")
 
 const SIZE := Vector2(640, 320)
 const HEADER_H := 36.0
@@ -80,7 +80,7 @@ func _ready() -> void:
 	_build()
 
 
-const RETRO_SHADER := preload("res://mods/xenu.subsonic/scripts/retro_lcd.gdshader")
+const RETRO_SHADER := preload("res://mods/xargon.subsonic/scripts/retro_lcd.gdshader")
 
 var _retro := true
 

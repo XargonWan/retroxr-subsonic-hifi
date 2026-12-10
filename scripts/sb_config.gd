@@ -1,5 +1,5 @@
 ## Where the hi-fi keeps what it needs between launches: the server, who signed in, the salt + token that sign-in
-## gave, the cache size and the radio stations. One file for the mod (`user://mods/xenu.subsonic/settings.json`),
+## gave, the cache size and the radio stations. One file for the mod (`user://mods/xargon.subsonic/settings.json`),
 ## never the room's save slot: slots are shared, and salt + token are a key to somebody's library.
 ##
 ## THE PASSWORD IS NEVER WRITTEN. It lives in the menu's field while typed and in the derivation of (salt, token)
@@ -9,11 +9,11 @@
 ## player's real settings or cache.
 extends RefCounted
 
-const Radio = preload("res://mods/xenu.subsonic/scripts/radio.gd")
+const Radio = preload("res://mods/xargon.subsonic/scripts/radio.gd")
 
-const MOD_ID := "xenu.subsonic"
-const FILE := "user://mods/xenu.subsonic/settings.json"
-const CACHE_DIR := "user://mods/xenu.subsonic/cache"
+const MOD_ID := "xargon.subsonic"
+const FILE := "user://mods/xargon.subsonic/settings.json"
+const CACHE_DIR := "user://mods/xargon.subsonic/cache"
 
 const CACHE_MB_DEFAULT := 50
 ## The steps the TAB menu offers (MB). Any value in the file is clamped into the range.

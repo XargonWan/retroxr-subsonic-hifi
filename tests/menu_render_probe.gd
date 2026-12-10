@@ -1,5 +1,5 @@
 ## A picture of each tab of the TAB menu (windowed; a headless renderer returns blanks):
-##   OUT=dir godot --path RetroXR --resolution 320x240 --position 20,20 res://mods/xenu.subsonic/tests/menu_render_probe.tscn
+##   OUT=dir godot --path RetroXR --resolution 320x240 --position 20,20 res://mods/xargon.subsonic/tests/menu_render_probe.tscn
 extends Node
 
 
@@ -14,7 +14,7 @@ func _run() -> void:
 	vp.transparent_bg = false
 	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(vp)
-	var ui := (load("res://mods/xenu.subsonic/scenes/hifi_options_2d.tscn") as PackedScene).instantiate() as Control
+	var ui := (load("res://mods/xargon.subsonic/scenes/hifi_options_2d.tscn") as PackedScene).instantiate() as Control
 	vp.add_child(ui)
 	for i in 3:
 		await get_tree().process_frame

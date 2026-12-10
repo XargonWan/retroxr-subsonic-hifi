@@ -5,7 +5,7 @@
     python3 tools/pack.py --no-deploy      # build into build/ only
     python3 tools/pack.py --mods-dir DIR   # deploy somewhere else
 
-Why not RetroXR's own Tools/mods/pack_mod.gd: it also works, but this keeps the pack list explicit
+Why not RetroXR's own DevTools/mods/pack_mod.gd: it also works, but this keeps the pack list explicit
 and refuses a .md (RetroXR refuses it: it is also a Mega Drive ROM extension). The result is put
 through pack_mod.gd --check, the loader's own reader, unless Godot is missing.
 
@@ -44,7 +44,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--no-deploy", action="store_true")
     ap.add_argument("--mods-dir", default=os.path.expanduser("~/retroxr/mods"))
-    ap.add_argument("--godot", default=os.path.expanduser("~/Godot/Godot_v4.7.2-stable_linux.x86_64"))
+    ap.add_argument("--godot", default=os.path.expanduser("~/Godot/Godot_v4.8-retroxr_linux.x86_64"))
     ap.add_argument("--project", default=os.path.expanduser("~/gits/RetroXR-xargon/RetroXR"))
     args = ap.parse_args()
 
@@ -65,7 +65,7 @@ def main():
 
     if os.path.exists(args.godot) and os.path.isdir(args.project):
         r = subprocess.run([args.godot, "--headless", "--path", args.project,
-                            "--script", "res://Tools/mods/pack_mod.gd", "--", "--check=" + out],
+                            "--script", "res://DevTools/mods/pack_mod.gd", "--", "--check=" + out],
                            capture_output=True, text=True)
         lines = [l for l in r.stdout.splitlines() if l.startswith("[pack]")]
         print("\n".join(lines))

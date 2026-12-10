@@ -19,7 +19,7 @@ var _used: Dictionary = {}     # name -> counter at its last use
 
 
 static func open(a_dir: String, a_cap_bytes: int) -> RefCounted:
-	var c: RefCounted = load("res://mods/xenu.subsonic/scripts/sb_cache.gd").new()
+	var c: RefCounted = load("res://mods/xargon.subsonic/scripts/sb_cache.gd").new()
 	c.dir = a_dir
 	c.cap_bytes = maxi(a_cap_bytes, 0)
 	DirAccess.make_dir_recursive_absolute(a_dir)

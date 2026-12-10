@@ -4,8 +4,9 @@
 ## Hi-Fi.
 extends FloatingObjectPanel3D
 
-const PANEL_SCENE := preload("res://mods/xenu.subsonic/scenes/hifi_options_panel.tscn")
-const Config = preload("res://mods/xenu.subsonic/scripts/sb_config.gd")
+const PANEL_SCENE := preload("res://mods/xargon.subsonic/scenes/hifi_options_panel.tscn")
+const Config = preload("res://mods/xargon.subsonic/scripts/sb_config.gd")
+const Central = preload("res://mods/xargon.subsonic/scripts/sb_central.gd")
 const NODE_NAME := "HifiOptionsPanel"
 ## How far above the unit's origin the menu hangs (the base's own anchor lifts it clear of the box).
 const FLOAT_HEIGHT := 0.3
@@ -89,7 +90,7 @@ func _ensure_ui_connected() -> void:
 
 
 static func Api_norm(text: String) -> String:
-	return preload("res://mods/xenu.subsonic/scripts/sb_api.gd").normalize_server(text)
+	return preload("res://mods/xargon.subsonic/scripts/sb_api.gd").normalize_server(text)
 
 
 func _populate() -> void:
@@ -108,10 +109,14 @@ func _refresh() -> void:
 	var status := str(_hifi.get("status"))
 	var text := "Not signed in"
 	var ok := false
+	var central := Central.supported()
+	var server := Central.server_url() if central else str(s.get("server", ""))
 	if signed:
-		text = "Connected to %s" % str(s.get("server", ""))
+		text = "Connected to %s" % server
 		ok = true
-	elif not str(s.get("server", "")).is_empty():
+	elif central:
+		text = "Subsonic is not set up: add it in OPTIONS > Connectors"
+	elif not server.is_empty():
 		text = "Server set: sign in"
 	if not status.is_empty():
 		var why := str(_hifi.get("sign_in_error"))
@@ -119,7 +124,8 @@ func _refresh() -> void:
 		ok = false
 	ui.populate({
 		"status": text, "ok": ok,
-		"server": str(s.get("server", "")), "user": str(s.get("user", "")), "signed_in": signed,
+		"server": server, "user": Central.user_name() if central else str(s.get("user", "")), "signed_in": signed,
+		"central": central,
 		"stations": _hifi.call("stations"), "cache_mb": s["cache_mb"],
 		"cache_used": int((_hifi.get("cache") as RefCounted).call("total_bytes")),
 		"quality": int(s.get("quality_kbps", 0)),

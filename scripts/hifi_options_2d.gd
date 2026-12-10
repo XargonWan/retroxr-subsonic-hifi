@@ -14,7 +14,7 @@
 ## The PASSWORD is a LineEdit with `secret = true`; it is never stored anywhere.
 extends Control
 
-const Config = preload("res://mods/xenu.subsonic/scripts/sb_config.gd")
+const Config = preload("res://mods/xargon.subsonic/scripts/sb_config.gd")
 
 signal close_requested
 signal server_submitted(text: String)
@@ -41,6 +41,9 @@ const QUALITIES := [["Original file", 0], ["MP3 320 kbps", 320], ["MP3 192 kbps"
 var _tabs: TabContainer = null
 var _status: Label = null
 var _server_edit: LineEdit = null
+var _server_note: Label = null
+## Shown instead of the sign-in on a RetroXR with global connectors (OPTIONS > Connectors is the one place).
+var _central_note: Label = null
 var _user_edit: LineEdit = null
 var _pass_edit: LineEdit = null
 var _sign_in_btn: Button = null
@@ -160,7 +163,9 @@ func _button(parent: Container, text: String, cb: Callable, height := 40) -> But
 # --- Server ---------------------------------------------------------------------------------------------
 
 func _build_server_tab(root: VBoxContainer) -> void:
-	_note(root, "Any server that speaks the Subsonic API: Navidrome, Airsonic, Gonic ... The password is used once to sign in and is never saved; only a key the server gives back is.")
+	_server_note = _note(root, "Any server that speaks the Subsonic API: Navidrome, Airsonic, Gonic ... The password is used once to sign in and is never saved; only a key the server gives back is.")
+	_central_note = _note(root, "")
+	_central_note.visible = false
 	_server_edit = _field_row(root, "Server", "audio.example.org")
 	_server_edit.text_submitted.connect(func(t: String) -> void: server_submitted.emit(t))
 	_server_edit.focus_exited.connect(func() -> void: server_submitted.emit(_server_edit.text))
@@ -301,10 +306,18 @@ func populate(s: Dictionary) -> void:
 	if not _user_edit.has_focus() and _user_edit.text.is_empty():
 		_user_edit.text = str(s["user"])
 	var signed := bool(s["signed_in"])
-	_sign_in_btn.visible = not signed
-	_pass_edit.get_parent().visible = not signed
-	_user_edit.get_parent().visible = not signed
-	_sign_out_btn.visible = signed
+	# A RetroXR with global connectors signs every object in from OPTIONS > Connectors: nothing to enter here.
+	var central := bool(s.get("central", false))
+	_server_note.visible = not central
+	_server_edit.get_parent().visible = not central
+	_central_note.visible = central
+	if central:
+		_central_note.text = ("Connected through OPTIONS > Connectors (%s)." % str(s["server"])) if signed \
+			else "The server and the account come from OPTIONS > Connectors: set Subsonic / Navidrome up there and this hi-fi connects by itself."
+	_sign_in_btn.visible = not signed and not central
+	_pass_edit.get_parent().visible = not signed and not central
+	_user_edit.get_parent().visible = not signed and not central
+	_sign_out_btn.visible = signed and not central
 	_signed_label.visible = signed
 	_signed_label.text = "Signed in as %s" % str(s["user"])
 	_set_stations(s["stations"])
